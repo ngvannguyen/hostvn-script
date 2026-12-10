@@ -492,3 +492,46 @@ delete_cloud_remote() {
     rm -f "/var/hostvn/.backup_index.${name}"
     ! rclone listremotes 2>/dev/null | grep -qx "${name}:"
 }
+
+# Bao ton danh sach ignoreip nguoi dung da sua tay trong jail.local / defaults.conf
+# sang drop-in /etc/fail2ban/jail.d/zz-whitelist.local (nap sau cung, khong bi ghi de).
+# Chi chay mot lan khi chua co zz-whitelist.local de tranh nap lai IP da xoa qua menu.
+preserve_f2b_ignoreip() {
+    local wl="/etc/fail2ban/jail.d/zz-whitelist.local"
+    [ -f "${wl}" ] && return 0
+
+    local f line tok
+    local -a found=()
+    for f in /etc/fail2ban/jail.local /etc/fail2ban/jail.d/defaults.conf; do
+        [ -f "${f}" ] || continue
+        while IFS= read -r line; do
+            line=$(printf '%s' "${line}" | sed 's/#.*//' | cut -d'=' -f2- | tr ',' ' ')
+            for tok in ${line}; do
+                case "${tok}" in
+                    ""|127.0.0.1|127.0.0.1/8|::1) continue ;;
+                    *) found+=("${tok}") ;;
+                esac
+            done
+        done < <(grep -E '^[[:space:]]*ignoreip[[:space:]]*=' "${f}" 2>/dev/null)
+    done
+
+    [ ${#found[@]} -eq 0 ] && return 0
+
+    local -a uniq=()
+    mapfile -t uniq < <(printf '%s\n' "${found[@]}" | awk '!seen[$0]++')
+    [ ${#uniq[@]} -eq 0 ] && return 0
+
+    mkdir -p /etc/fail2ban/jail.d
+    cat > "${wl}" <<END
+# HostVN Firewall Whitelist - tu dong bao ton tu cau hinh ignoreip cu
+[DEFAULT]
+ignoreip = 127.0.0.1/8 ::1 ${uniq[*]}
+END
+    chmod 644 "${wl}"
+
+    if command -v fail2ban-client >/dev/null 2>&1 && ! fail2ban-client -t >/dev/null 2>&1; then
+        rm -f "${wl}"
+        return 1
+    fi
+    return 0
+}

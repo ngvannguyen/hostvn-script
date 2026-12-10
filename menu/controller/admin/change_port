@@ -60,6 +60,7 @@ _change_port() {
     ufw delete allow "${current_port}"
     systemctl restart ufw
 
+    preserve_f2b_ignoreip || true
     rm -rf /etc/fail2ban/jail.local
     if [ -f "${CUSTOM_DIR}/fail2ban/jail.local" ]; then
         cp "${CUSTOM_DIR}"/fail2ban/jail.local /etc/fail2ban/jail.local
