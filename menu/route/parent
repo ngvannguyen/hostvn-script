@@ -254,6 +254,10 @@ firewall_cf_waf(){
     . /var/hostvn/menu/controller/firewall/cf_waf
 }
 
+firewall_whitelist(){
+    . /var/hostvn/menu/controller/firewall/whitelist
+}
+
 menu_permission(){
     . /var/hostvn/menu/route/permission
 }

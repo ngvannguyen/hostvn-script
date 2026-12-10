@@ -497,12 +497,21 @@ fi
 
 # Update fail2ban config
 
+f2b_changed=0
+# Bao ton ignoreip nguoi dung da sua tay (jail.local / defaults.conf) sang zz-whitelist.local
+if [ ! -f /etc/fail2ban/jail.d/zz-whitelist.local ] && [ -f /var/hostvn/menu/helpers/function ]; then
+    # shellcheck disable=SC1091
+    source /var/hostvn/menu/helpers/function 2>/dev/null || true
+    if declare -F preserve_f2b_ignoreip >/dev/null 2>&1; then
+        preserve_f2b_ignoreip && [ -f /etc/fail2ban/jail.d/zz-whitelist.local ] && f2b_changed=1
+    fi
+fi
+
 admin_port=$(grep -w "admin_port" "/var/hostvn/.hostvn.conf" | cut -f2 -d'=')
 ssh_port=$(grep -w "ssh_port" "/var/hostvn/.hostvn.conf" | cut -f2 -d'=')
 admin_email=$(grep -w "admin_email" "/var/hostvn/.hostvn.conf" | cut -f2 -d'=')
 check_jail_local_config=$(grep -w "${admin_port}" "/etc/fail2ban/jail.local")
 
-f2b_changed=0
 if [ -z "${check_jail_local_config}" ]; then
     f2b_changed=1
     rm -rf /etc/fail2ban/jail.local
@@ -924,6 +933,7 @@ http {
     include /etc/nginx/extra/brotli.conf;
     include /etc/nginx/extra/ssl.conf;
     include /etc/nginx/extra/cloudflare.conf;
+    include /etc/nginx/extra/trusted_proxy*.conf;
     include /etc/nginx/web_apps.conf;
     include /etc/nginx/conf.d/*.conf;
     include /etc/nginx/redirect/*.conf;
