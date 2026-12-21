@@ -11,7 +11,7 @@
 ######################################################################
 
 menu_primary(){
-    hostvn
+    exec hostvn
 }
 
 menu_domain(){
@@ -230,6 +230,10 @@ lemp_remote_mysql(){
     . /var/hostvn/menu/controller/database/remote_mysql
 }
 
+lemp_upgrade_mariadb(){
+    . /var/hostvn/menu/controller/database/upgrade_mariadb
+}
+
 lemp_log(){
     . /var/hostvn/menu/route/lemp_log
 }
@@ -292,6 +296,16 @@ wordpress_update_plugins(){
 
 wordpress_deactivate_all_plugins(){
     . /var/hostvn/menu/controller/wordpress/deactivate_all_plugins
+}
+
+wordpress_list_plugins(){
+    local PLG_MODE="list"
+    . /var/hostvn/menu/controller/wordpress/plugins_manual
+}
+
+wordpress_update_plugin_manual(){
+    local PLG_MODE="manual"
+    . /var/hostvn/menu/controller/wordpress/plugins_manual
 }
 
 wordpress_optimize_database(){
